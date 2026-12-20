@@ -2,6 +2,8 @@
 
 This is a simple program for helping with the NSO role of Penalty Box Timer. It runs completely in html and javascript and doesn't need a server set up or any network connectivity after the initial load. You can download a local copy if you want, all you need is the three files named "pbt".
 
+If you want to use it, [a copy is running on my website](https://derby.isnice.be/pbt/pbt.html). Just go there, nothing else is needed.
+
 # How to use
 
 ## Layout
@@ -44,6 +46,18 @@ The "+30" button below a seat adds 30 seconds to a penalty. This can be used if 
 ## Reports
 
 The two remaining buttons on the right of the sidebar bring up reports. One shows the number of penalties per skater. The other gives a standard penalty box report.
+
+# Important note
+
+Everything is fleeting. Currently no data is saved anywhere, so reloading the page will clear all you have enterred. 
+
+# Future Plans
+
+Things I might add in the future, depending on interest:
+
+- Persisting data so it isn't lost on reload
+- Periods
+- A way to handle returning skaters who left early
 
 # Disclaimer
 
