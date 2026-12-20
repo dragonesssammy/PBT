@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Penalty Box Timer</title>
+  <meta name="description" content="A timer for tracking penalties in roller derby games.">
+  <link rel="canonical" href="https://example.com/page/">
+
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./pbt.css">
+  <script src="./pbt.js" defer></script>
+</head>
+<body>
+  <header></header>
+  <div class="layout">
+  <main>
+    <div class="timer-container">
+      <div class="timer-set">
+        <div class="timer-block" id="timer01" data-seat="1">
+            <div class="timer-seat">
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+        <div class="timer-block" id="timer02" data-seat="2">
+            <div class="timer-seat">
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+        <div class="timer-block" id="timer03" data-seat="3" data-role="jammer">
+            <div class="timer-seat">
+                <svg id="svgstar" class="svgstar" xmlns="http://www.w3.org/2000/svg" baseProfile="tiny" version="1.2" viewBox="0 0 155.6 147.5">
+                <polygon points="76.7 1 94.6 56 152.5 56 105.7 90 123.5 145.1 76.7 111.1 29.9 145.1 47.8 90 1 56 58.9 56 76.7 1" fill="#1d1d1b"/>
+                </svg>
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+        <div class="timer-block" id="timer04" data-seat="4">
+            <div class="timer-seat">
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+        <div class="timer-block" id="timer05" data-seat="5">
+            <div class="timer-seat">
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+        <div class="timer-block" id="timer06" data-seat="6">
+            <div class="timer-seat">
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+      </div>
+      <div class="timer-set">
+        <div class="timer-block" id="timer07" data-seat="7">
+            <div class="timer-seat">                
+                <svg id="svgstar" class="svgstar" xmlns="http://www.w3.org/2000/svg" baseProfile="tiny" version="1.2" viewBox="0 0 155.6 147.5">
+                <polygon points="76.7 1 94.6 56 152.5 56 105.7 90 123.5 145.1 76.7 111.1 29.9 145.1 47.8 90 1 56 58.9 56 76.7 1" fill="#1d1d1b"/>
+                </svg>
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+        <div class="timer-block" id="timer08" data-seat="8">
+            <div class="timer-seat">
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+        <div class="timer-block" id="timer09" data-seat="9">
+            <div class="timer-seat">
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+        <div class="timer-block" id="timer10" data-seat="10">
+            <div class="timer-seat">
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+        <div class="timer-block" id="timer11" data-seat="11">
+            <div class="timer-seat">
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+        <div class="timer-block" id="timer12" data-seat="12">
+            <div class="timer-seat">
+            </div>
+            <div class="timer-display">
+                -empty-
+            </div>
+            <div class="timer-controls">
+                <button class="btn-add30">+30</button>
+                <button class="btn-release">Release</button>
+            </div>
+        </div>
+      </div>
+    </div>
+  </main>
+    <aside class="sidebar">
+      <div class="sidebar-col">
+      <button type="button" id="pause-all" aria-label="Pause all" aria-pressed="false">
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M7 5v14l12-7z"/></svg>
+      </button>
+      <button type="button" id="fullscreen" aria-label="Full screen">
+        <svg class="icon-expand" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+        <svg class="icon-compress" viewBox="0 0 24 24" aria-hidden="true" hidden><path fill="none" stroke="currentColor" stroke-width="2.5" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+      </button>
+      <button type="button" id="config-button" aria-label="Configuration">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 3a7.5 7.5 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.8 7.8 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 1.7 1l.4 3h4l.4-3a7.5 7.5 0 0 0 1.7-1l2.4 1 2-3.4z"/><circle cx="13" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      </div>
+      <div class="sidebar-col">
+        <button type="button" id="jam-toggle" class="jam-toggle" aria-pressed="true">1</button>
+        <button type="button" id="totals-report-button" aria-label="Skater totals report">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2v16h16v2H3zm5 8h3v6H8zm5-5h3v11h-3zm5 8h3v3h-3z"/></svg>
+        </button>
+        <button type="button" id="report-button" aria-label="Report">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 4h16v16H4zM4 9h16M4 14h16M10 4v16"/></svg>
+        </button>
+      </div>
+    </aside>
+  </div>
+  <footer></footer>
+  <dialog id="keypad">
+    <form method="dialog" class="keypad-form">
+      <div class="keypad-display" id="keypad-display">____</div>
+      <div class="keypad-team-select" role="radiogroup" aria-label="Choose a team">
+        <button type="button" class="keypad-team-option" id="keypad-team1" role="radio" aria-checked="false">
+          <span class="keypad-team-swatch" aria-hidden="true"></span>
+          <span class="keypad-team-option-name">Blue</span>
+        </button>
+        <button type="button" class="keypad-team-option" id="keypad-team2" role="radio" aria-checked="false">
+          <span class="keypad-team-swatch" aria-hidden="true"></span>
+          <span class="keypad-team-option-name">Red</span>
+        </button>
+      </div>
+      <div class="keypad-grid">
+        <button type="button" data-digit="1">1</button>
+        <button type="button" data-digit="2">2</button>
+        <button type="button" data-digit="3">3</button>
+        <button type="button" data-digit="4">4</button>
+        <button type="button" data-digit="5">5</button>
+        <button type="button" data-digit="6">6</button>
+        <button type="button" data-digit="7">7</button>
+        <button type="button" data-digit="8">8</button>
+        <button type="button" data-digit="9">9</button>
+        <button type="button" id="keypad-clear">C</button>
+        <button type="button" data-digit="0">0</button>
+        <button type="button" id="keypad-back">&#x232B;</button>
+      </div>
+      <div class="keypad-actions">
+        <button type="button" id="keypad-cancel">Cancel</button>
+        <button type="button" id="keypad-ok" disabled>OK</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="config" class="config">
+    <form method="dialog" class="config-form">
+      <h2>Configuration</h2>
+      <section class="config-section" aria-labelledby="team-visibility-title">
+        <h3 id="team-visibility-title">Team visibility</h3>
+        <div class="config-toggle-row">
+          <span>Show team</span>
+          <button type="button" id="toggle-set1" class="set-toggle" aria-pressed="true">1</button>
+          <button type="button" id="toggle-set2" class="set-toggle" aria-pressed="true">2</button>
+        </div>
+      </section>
+      <section class="config-section" aria-labelledby="team-colours-title">
+        <h3 id="team-colours-title">Team colours</h3>
+        <div class="team-colour-layout">
+          <div class="team-colour-teams">
+            <div class="config-colour-row">
+              <button type="button" class="team-colour-button" data-team="1">Blue <span class="team-colour-swatch" aria-hidden="true"></span></button>
+            </div>
+            <div class="config-colour-row">
+              <button type="button" class="team-colour-button" data-team="2">Red <span class="team-colour-swatch" aria-hidden="true"></span></button>
+            </div>
+          </div>
+          <div id="team-colour-palette" class="team-colour-palette" role="group" aria-label="Choose a team colour" hidden></div>
+        </div>
+      </section>
+      <div class="config-actions">
+        <button type="submit">Close</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="report" class="report">
+    <form method="dialog" class="report-form">
+      <div class="report-scroll">
+        <table id="report-table">
+          <thead>
+            <tr>
+              <th>Jam #</th>
+              <th>Btwn Jams</th>
+              <th>Team</th>
+              <th>Skater Number</th>
+              <th>In</th>
+              <th>Stand</th>
+              <th>Done</th>
+              <th>Next jam</th>
+              <th>Next jam</th>
+              <th>Next jam</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="report-actions">
+        <button value="close">Close</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="totals-report" class="report">
+    <form method="dialog" class="report-form">
+      <h2>Skater penalty totals</h2>
+      <div class="report-scroll">
+        <table id="totals-report-table">
+          <thead>
+            <tr>
+              <th>Team</th>
+              <th>Skater Number</th>
+              <th>Penalties</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="report-actions">
+        <button value="close">Close</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
+
