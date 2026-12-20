@@ -2,6 +2,8 @@
 
 This is a simple program for helping with the NSO role of Penalty Box Timer. It runs completely in html and javascript and doesn't need a server set up or any network connectivity after the initial load. You can download a local copy if you want, all you need is the three files named "pbt".
 
+# Where to find it
+
 If you want to use it, [a copy is running on my website](https://derby.isnice.be/pbt/pbt.html). Just go there, nothing else is needed.
 
 # How to use
