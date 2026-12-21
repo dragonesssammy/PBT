@@ -280,13 +280,24 @@ function renderSeat(block, seat) {
     } else {
         message.textContent = '';
     }
-    label.textContent = seat.personNumber ?? 'Unknown';
+    const team = seat.teamOverride ?? seat.set;
+    let teamLabel = label.querySelector('.timer-team-name');
+    let skaterLabel = label.querySelector('.timer-skater-number');
+    if (!teamLabel || !skaterLabel) {
+        teamLabel = document.createElement('span');
+        teamLabel.className = 'timer-team-name';
+        skaterLabel = document.createElement('span');
+        skaterLabel.className = 'timer-skater-number';
+        label.replaceChildren(teamLabel, skaterLabel);
+    }
+    teamLabel.textContent = getTeamName(team);
+
+    skaterLabel.textContent = seat.personNumber ?? 'Unknown';
     if (seat.personNumber !== null) {
-        const team = seat.teamOverride ?? seat.set;
         const recordCount = penaltyLog.filter((record) =>
             !record.overruled && record.personNumber === seat.personNumber && record.team === team,
         ).length;
-        label.textContent += ` (${recordCount})`;
+        skaterLabel.textContent += ` (${recordCount})`;
     }
     label.dataset.occupied = 'true';
 }

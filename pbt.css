@@ -197,6 +197,7 @@ main {
 .timer-display {
     flex: 1;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     font-size: min(25cqw, 12cqh); /* "Unknown" is about 3.94em wide; the height cap keeps short blocks from overflowing */
@@ -204,8 +205,20 @@ main {
     white-space: nowrap;
 }
 
+.timer-team-name {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.42em;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+}
+
 .timer-display[data-occupied="true"] {
     cursor: pointer;
+}
+
+.timer-display[data-occupied="true"] .timer-team-name,
+.timer-display[data-occupied="true"] .timer-skater-number {
     text-decoration: underline;
 }
 
