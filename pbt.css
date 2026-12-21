@@ -17,6 +17,7 @@ button {
 /* main is the size container so children can scale to fill the viewport */
 main {
     flex: 1;
+    position: relative;
     min-width: 0;
     min-height: 0;
     container-type: size;
@@ -35,9 +36,8 @@ main {
     --button-size: min(5rem, (100cqh - 4rem) / 4);
     flex: 0 0 auto;
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     align-items: flex-start;
-    gap: 0.5rem;
     padding: 0.5rem;
     border-left: 1px solid #ccc;
 }
@@ -109,6 +109,28 @@ main {
     display: none;
 }
 
+.portrait-notice {
+    display: none;
+}
+
+@media (orientation: portrait) {
+    .portrait-notice {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        padding: 2rem;
+        background: rgb(255 255 255 / 0.92);
+        font-size: clamp(1.25rem, 5vw, 2rem);
+        font-weight: bold;
+        line-height: 1.4;
+        text-align: center;
+    }
+}
+
 /* Every block is the same size (equal grid tracks) and is its own size container */
 .timer-block {
     container-type: size;
@@ -145,6 +167,37 @@ main {
 .seat-action-menu button {
     padding: 0.45rem 0.65rem;
     white-space: nowrap;
+}
+
+.main-menu {
+    position: fixed;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    min-width: 10rem;
+    padding: 0.4rem;
+    border: 1px solid #888;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+.main-menu[hidden] {
+    display: none;
+}
+
+.main-menu button {
+    padding: 0.6rem 0.75rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.main-menu button:hover,
+.main-menu button:focus-visible {
+    background: #e5e7eb;
 }
 
 /* Square seat, as large as possible while leaving room for the label (12cqh) and the controls (3.25rem) */
@@ -396,17 +449,11 @@ main {
 
 .config-actions {
     display: flex;
-    justify-content: space-between;
-    gap: 0.75rem;
+    justify-content: flex-end;
 }
 
 .config-actions button {
     padding: 0.5rem 1rem;
-}
-
-.new-game-button {
-    color: #b91c1c;
-    border-color: #b91c1c;
 }
 
 .keypad-form {

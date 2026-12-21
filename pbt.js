@@ -779,8 +779,54 @@ function initTimers() {
 
     const fullscreenButton = document.getElementById('fullscreen');
     const configDialog = document.getElementById('config');
-    document.getElementById('config-button').addEventListener('click', () => configDialog.showModal());
+    const menuButton = document.getElementById('menu-button');
+    const mainMenu = document.getElementById('main-menu');
+    const hideMainMenu = () => {
+        mainMenu.hidden = true;
+        menuButton.setAttribute('aria-expanded', 'false');
+    };
+    const positionMainMenu = () => {
+        const buttonRect = menuButton.getBoundingClientRect();
+        const margin = 8;
+        let left = buttonRect.left - mainMenu.offsetWidth - margin;
+        if (left < margin) {
+            left = Math.min(buttonRect.right + margin, window.innerWidth - mainMenu.offsetWidth - margin);
+        }
+        const top = Math.min(buttonRect.top, window.innerHeight - mainMenu.offsetHeight - margin);
+        mainMenu.style.left = `${Math.max(margin, left)}px`;
+        mainMenu.style.top = `${Math.max(margin, top)}px`;
+    };
+    menuButton.addEventListener('click', () => {
+        const willOpen = mainMenu.hidden;
+        mainMenu.hidden = !willOpen;
+        menuButton.setAttribute('aria-expanded', String(willOpen));
+        if (willOpen) {
+            positionMainMenu();
+            mainMenu.querySelector('button').focus();
+        }
+    });
+    document.addEventListener('click', (event) => {
+        if (!mainMenu.hidden && !mainMenu.contains(event.target) && !menuButton.contains(event.target)) {
+            hideMainMenu();
+        }
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !mainMenu.hidden) {
+            hideMainMenu();
+            menuButton.focus();
+        }
+    });
+    window.addEventListener('resize', () => {
+        if (!mainMenu.hidden) {
+            positionMainMenu();
+        }
+    });
+    document.getElementById('config-button').addEventListener('click', () => {
+        hideMainMenu();
+        configDialog.showModal();
+    });
     document.getElementById('new-game').addEventListener('click', () => {
+        hideMainMenu();
         if (!window.confirm('Start a new game? This will clear all penalty timers and reports.')) {
             return;
         }
@@ -799,14 +845,15 @@ function initTimers() {
         updateRunState();
         refreshSeats();
         saveGame();
-        configDialog.close();
     });
     const reportDialog = document.getElementById('report');
     document.getElementById('totals-report-button').addEventListener('click', () => {
+        hideMainMenu();
         renderTotalsReport(penaltyLog);
         document.getElementById('totals-report').showModal();
     });
     document.getElementById('report-button').addEventListener('click', () => {
+        hideMainMenu();
         renderReport(penaltyLog);
         reportDialog.showModal();
     });

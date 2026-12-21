@@ -159,9 +159,13 @@
         </div>
       </div>
     </div>
+    <div class="portrait-notice" role="status">
+      This tool is designed for landscape mode. Please rotate your device.
+    </div>
   </main>
     <aside class="sidebar">
       <div class="sidebar-col">
+      <button type="button" id="jam-toggle" class="jam-toggle" aria-pressed="true">1</button>
       <button type="button" id="pause-all" aria-label="Pause all" aria-pressed="false">
         <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
         <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M7 5v14l12-7z"/></svg>
@@ -170,20 +174,17 @@
         <svg class="icon-expand" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
         <svg class="icon-compress" viewBox="0 0 24 24" aria-hidden="true" hidden><path fill="none" stroke="currentColor" stroke-width="2.5" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
       </button>
-      <button type="button" id="config-button" aria-label="Configuration">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-1.7-1L15 3h-4l-.4 3a7.5 7.5 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.8 7.8 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 1.7 1l.4 3h4l.4-3a7.5 7.5 0 0 0 1.7-1l2.4 1 2-3.4z"/><circle cx="13" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <button type="button" id="menu-button" aria-label="Menu" aria-expanded="false" aria-controls="main-menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
       </button>
       </div>
-      <div class="sidebar-col">
-        <button type="button" id="jam-toggle" class="jam-toggle" aria-pressed="true">1</button>
-        <button type="button" id="totals-report-button" aria-label="Skater totals report">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2v16h16v2H3zm5 8h3v6H8zm5-5h3v11h-3zm5 8h3v3h-3z"/></svg>
-        </button>
-        <button type="button" id="report-button" aria-label="Report">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 4h16v16H4zM4 9h16M4 14h16M10 4v16"/></svg>
-        </button>
-      </div>
     </aside>
+    <div id="main-menu" class="main-menu" role="menu" aria-label="Game menu" hidden>
+      <button type="button" id="new-game" role="menuitem">New Game</button>
+      <button type="button" id="report-button" role="menuitem">PB Report</button>
+      <button type="button" id="totals-report-button" role="menuitem">Penalty counts</button>
+      <button type="button" id="config-button" role="menuitem">Config</button>
+    </div>
   </div>
   <footer></footer>
   <dialog id="keypad">
@@ -245,7 +246,6 @@
         </div>
       </section>
       <div class="config-actions">
-        <button type="button" id="new-game" class="new-game-button">New game</button>
         <button type="submit">Close</button>
       </div>
     </form>

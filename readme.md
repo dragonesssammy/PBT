@@ -10,12 +10,12 @@ If you want to use it, [a copy is running on my website](https://derby.isnice.be
 
 ## Layout
 
-This app is designed for a phone or tablet held horizontally (in landscape mode).  Tap the full screen toggle (left button on the second row in the sidebar on the right) to go into full screen mode.
+This app is designed for a phone or tablet held horizontally (in landscape mode). Tap the full screen toggle (second button in the sidebar on the right) to go into full screen mode.
 The left of the screen has up to 12 penalty seats (6 per team with 1 per team designated for the jammer). 
 
 ## Setting up teams
 
-Tap the gear button in the sidebar (left button on the third row).  You can select team colours by tapping a team and selecting a colour from the list that appears. More colours are available by scrolling inside the colour list.
+Open **Config** from the menu button in the sidebar (third button). You can select team colours by tapping a team and selecting a colour from the list that appears. More colours are available by scrolling inside the colour list.
 
 You can choose to hide either team if you are only responsible for one section of the penalty box.
 
@@ -47,11 +47,11 @@ The "+30" button below a seat adds 30 seconds to a penalty. This can be used if 
 
 ## Reports
 
-The two remaining buttons on the right of the sidebar bring up reports. One shows the number of penalties per skater. The other gives a standard penalty box report.
+The menu provides **PB Report** for the standard penalty box report and **Penalty counts** for the number of penalties per skater.
 
 # Saving and starting a new game
 
-The current timers, jam, pause state, team configuration, and penalty reports are saved automatically in your browser. Reloading the page restores them. To clear the current game while keeping the team configuration, open Configuration and select **New game**.
+The current timers, jam, pause state, team configuration, and penalty reports are saved automatically in your browser. Reloading the page restores them. To clear the current game while keeping the team configuration, open the Menu and select **New Game**.
 
 # Future Plans
 
