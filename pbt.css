@@ -565,7 +565,7 @@ main {
     padding: 0.4rem 0.6rem;
     border-bottom: 1px solid #e5e7eb;
     text-align: left;
-    white-space: nowrap;
+    white-space: nowrap;    
 }
 
 #report-table tbody tr.overruled td {
@@ -581,6 +581,15 @@ main {
     border-top: 1px solid currentColor;
     content: "";
     pointer-events: none;
+}
+
+.report-edit-button {
+    padding: 0.15rem 0.35rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 #report-table th,

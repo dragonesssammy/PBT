@@ -37,7 +37,7 @@ If the timer has ran out (and the seat is coloured red), you can tap the seat it
 
 If a skater leaves before their penalty is complete, tap the running timer and select **Left early**. This empties the seat and remembers how many seconds remained.
 
-When the skater returns during the same or the next jam, start an empty timer and open the skater-number keypad. Select the skater's yellow entry at the top of the suggestions. It shows the remaining time, for example `042 (12.3s)`. The timer will resume from that time, and the original departure and return are counted as one penalty. The PB report marks the two entries as **Left early** and **Finishing earlier penalty**.
+When the skater returns during the same or the next jam, start an empty timer and open the skater-number keypad. Select the skater's yellow entry at the top of the suggestions. It shows the remaining time, for example `042 (12.3s)`. The timer will resume from that time, minus any time that elapsed after starting the return timer, and the original departure and return are counted as one penalty. The PB report marks the two entries as **Left early** and **Finishing earlier penalty**.
 
 ## Jams and timeouts
 

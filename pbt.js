@@ -174,9 +174,9 @@ function writeGameState(state) {
 }
 
 // Fills the report table from the penalty log; blank cells are times that never happened
-function renderReport(log) {
+function renderReport(log, onChange = null) {
     const clockOrBlank = (wholeSeconds) => (wholeSeconds === null || wholeSeconds === undefined ? '' : formatClock(wholeSeconds));
-    const rows = log.map((record) => {
+    const reportNotes = (record) => {
         const notes = [];
         if (record.leftEarly) {
             notes.push('Left early');
@@ -187,31 +187,84 @@ function renderReport(log) {
         if (record.continuedFromPenaltyId) {
             notes.push('Finishing earlier penalty');
         }
-        return {
-            overruled: record.overruled,
-            cells: [
-                record.jamAtSitDown,
-                record.betweenJams ? 'Yes' : '',
-                getTeamName(record.team),
-                record.personNumber ?? '',
-                clockOrBlank(record.globalAtSitDown),
-                clockOrBlank(record.globalAtStand),
-                clockOrBlank(record.globalAtZero),
-                ...[0, 1, 2].map((index) => clockOrBlank(record.jamStarts[index])),
-                notes.join(', '),
-            ],
-        };
-    });
+        return notes.join(', ');
+    };
 
     const body = document.querySelector('#report-table tbody');
-    body.replaceChildren(...rows.map(({ cells, overruled }) => {
+    body.replaceChildren(...log.map((record) => {
         const row = document.createElement('tr');
-        row.classList.toggle('overruled', overruled);
-        cells.forEach((text) => {
+        row.classList.toggle('overruled', record.overruled);
+        const appendCell = (content) => {
             const cell = document.createElement('td');
-            cell.textContent = String(text);
+            if (content instanceof Node) {
+                cell.append(content);
+            } else {
+                cell.textContent = String(content);
+            }
             row.append(cell);
+            return cell;
+        };
+
+        const jamButton = document.createElement('button');
+        jamButton.type = 'button';
+        jamButton.className = 'report-edit-button';
+        jamButton.textContent = String(record.jamAtSitDown);
+        jamButton.setAttribute('aria-label', `Change jam ${record.jamAtSitDown}`);
+        jamButton.addEventListener('click', () => {
+            openJamKeypad(record.jamAtSitDown, (newJamNumber) => {
+                record.jamAtSitDown = newJamNumber;
+                jamButton.textContent = String(newJamNumber);
+                jamButton.setAttribute('aria-label', `Change jam ${newJamNumber}`);
+                onChange?.(record);
+            });
         });
+        appendCell(jamButton);
+        appendCell(record.betweenJams ? 'Yes' : '');
+
+        const openSkaterDialog = () => {
+            openReportSkaterKeypad(record, () => {
+                teamButton.textContent = getTeamName(record.team);
+                skaterButton.textContent = record.personNumber ?? '';
+                onChange?.(record);
+            });
+        };
+        const teamButton = document.createElement('button');
+        teamButton.type = 'button';
+        teamButton.className = 'report-edit-button';
+        teamButton.textContent = getTeamName(record.team);
+        teamButton.setAttribute('aria-label', 'Change team');
+        teamButton.addEventListener('click', openSkaterDialog);
+        appendCell(teamButton);
+
+        const skaterButton = document.createElement('button');
+        skaterButton.type = 'button';
+        skaterButton.className = 'report-edit-button';
+        skaterButton.textContent = record.personNumber ?? '';
+        skaterButton.setAttribute('aria-label', 'Change skater number');
+        skaterButton.addEventListener('click', openSkaterDialog);
+        appendCell(skaterButton);
+        appendCell(clockOrBlank(record.globalAtSitDown));
+        appendCell(clockOrBlank(record.globalAtStand));
+        appendCell(clockOrBlank(record.globalAtZero));
+        [0, 1, 2].forEach((index) => appendCell(clockOrBlank(record.jamStarts[index])));
+
+        const notesCell = appendCell(reportNotes(record));
+        notesCell.dataset.reportNotes = '';
+
+        const overruleButton = document.createElement('button');
+        overruleButton.type = 'button';
+        overruleButton.textContent = record.overruled ? 'Overruled' : 'Overrule';
+        overruleButton.disabled = Boolean(record.overruled);
+        overruleButton.addEventListener('click', () => {
+            record.overruled = true;
+            row.classList.add('overruled');
+            notesCell.textContent = reportNotes(record);
+            overruleButton.textContent = 'Overruled';
+            overruleButton.disabled = true;
+            onChange?.(record);
+        });
+        const actionCell = appendCell(overruleButton);
+        actionCell.className = 'report-action';
         return row;
     }));
 }
@@ -221,7 +274,12 @@ function exportReportCsv(table, filename) {
     const escapeCsvCell = (value) => `"${String(value).replaceAll('"', '""')}"`;
     const csv = rows.map((row) =>
         Array.from(row.querySelectorAll('th, td'))
-            .map((cell) => escapeCsvCell(cell.textContent.trim()))
+            .map((cell) => {
+                if (cell.classList.contains('report-action')) {
+                    return escapeCsvCell('');
+                }
+                return escapeCsvCell(cell.textContent.trim());
+            })
             .join(','),
     ).join('\r\n');
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
@@ -396,7 +454,7 @@ function renderKeypadSuggestions() {
     ).forEach((record) => {
         returningBySkater.set(record.personNumber, record);
     });
-    const returningRecords = [...returningBySkater.values()];
+    const returningRecords = keypadMode === 'seat' ? [...returningBySkater.values()] : [];
     const returningNumbers = new Set(returningRecords.map((record) => record.personNumber));
     const skaterNumbers = [...new Set(penaltyLog
         .filter((record) => matchesRecord(record) && !returningNumbers.has(record.personNumber))
@@ -424,7 +482,7 @@ function renderKeypadSuggestions() {
         });
         return button;
     }));
-    suggestions.hidden = keypadMode !== 'seat' || suggestionItems.length === 0;
+    suggestions.hidden = keypadMode === 'jam' || suggestionItems.length === 0;
 }
 
 function updateKeypad() {
@@ -457,6 +515,19 @@ function openKeypad(entry, jamNumber) {
     document.getElementById('keypad').showModal();
 }
 
+function openReportSkaterKeypad(record, onConfirm) {
+    keypadMode = 'report';
+    keypadTarget = record;
+    keypadConfirm = onConfirm;
+    keypadJamNumber = null;
+    keypadDigits = record.personNumber ?? '';
+    keypadTeamIndex = record.team;
+    document.querySelector('.keypad-team-select').hidden = false;
+    updateKeypadTeams();
+    updateKeypad();
+    document.getElementById('keypad').showModal();
+}
+
 function openJamKeypad(currentJamNumber, onConfirm) {
     keypadMode = 'jam';
     keypadTarget = null;
@@ -468,6 +539,14 @@ function openJamKeypad(currentJamNumber, onConfirm) {
 }
 
 function commitKeypadSkater(personNumber, returningRecord = null) {
+    if (keypadMode === 'report') {
+        keypadTarget.personNumber = personNumber;
+        keypadTarget.team = keypadTeamIndex;
+        keypadConfirm?.();
+        document.getElementById('keypad').close();
+        return;
+    }
+
     const entry = keypadTarget;
     const { block, seat } = entry;
     seat.setPersonNumber(personNumber);
@@ -478,6 +557,8 @@ function commitKeypadSkater(personNumber, returningRecord = null) {
         block.style.removeProperty('--team-color');
     }
     if (returningRecord) {
+        seat.tick(Date.now(), allPaused);
+        const elapsedSinceReturn = Math.max(0, 30 - seat.timerSeconds);
         if (entry.record) {
             const returningPenaltyId = ensurePenaltyId(returningRecord);
             ensurePenaltyId(entry.record);
@@ -486,7 +567,7 @@ function commitKeypadSkater(personNumber, returningRecord = null) {
             entry.record.team = seat.teamOverride ?? seat.set;
         }
         returningRecord.leftEarlyResolved = true;
-        seat.timerSeconds = returningRecord.leftEarlyRemainingSeconds;
+        seat.timerSeconds = Math.max(0, returningRecord.leftEarlyRemainingSeconds - elapsedSinceReturn);
         seat.lastTick = Date.now();
     } else if (entry.record) {
         entry.record.personNumber = seat.personNumber;
@@ -1068,7 +1149,28 @@ function initTimers() {
     });
     document.getElementById('report-button').addEventListener('click', () => {
         hideMainMenu();
-        renderReport(penaltyLog);
+        renderReport(penaltyLog, (record) => {
+            const activeTimer = timers.find((entry) => entry.record === record);
+            if (activeTimer) {
+                if (record.overruled) {
+                    releaseSeat(activeTimer);
+                    refreshSeats();
+                } else {
+                    activeTimer.seat.personNumber = record.personNumber;
+                    activeTimer.seat.teamOverride = record.team === activeTimer.seat.set ? null : record.team;
+                    if (activeTimer.seat.teamOverride) {
+                        activeTimer.block.style.setProperty(
+                            '--team-color',
+                            selectedTeamColours[activeTimer.seat.teamOverride - 1],
+                        );
+                    } else {
+                        activeTimer.block.style.removeProperty('--team-color');
+                    }
+                    refreshSeats();
+                }
+            }
+            saveGame();
+        });
         reportDialog.showModal();
     });
     document.getElementById('export-report').addEventListener('click', () => {
