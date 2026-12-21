@@ -41,6 +41,7 @@ class Seat {
         this.occupied = false;
         this.timerSeconds = 0;
         this.personNumber = null;
+        this.teamOverride = null;
         this.paused = false;
     }
 
@@ -131,9 +132,12 @@ const teamColours = [
 ];
 
 const selectedTeamColours = ['#3b82f6', '#ef4444'];
+const gameStateStorageKey = 'pbt-game-state-v1';
+const gameStateVersion = 1;
 
 function getTeamName(teamIndex) {
-    return teamColours.find((colour) => colour.hex === selectedTeamColours[teamIndex - 1]).name;
+    return teamColours.find((colour) => colour.hex === selectedTeamColours[teamIndex - 1])?.name
+        ?? `Team ${teamIndex}`;
 }
 
 // True while timers are held: the jam is inactive or the global pause is on
@@ -141,6 +145,33 @@ let allPaused = false;
 
 // One record per time somebody sits down in the penalty box
 const penaltyLog = [];
+
+function loadGameState() {
+    let rawState;
+    try {
+        rawState = localStorage.getItem(gameStateStorageKey);
+        if (!rawState) {
+            return null;
+        }
+        const state = JSON.parse(rawState);
+        if (!state || state.version !== gameStateVersion || !Array.isArray(state.seats)) {
+            console.warn('Ignoring an unsupported saved penalty box state.');
+            return null;
+        }
+        return state;
+    } catch (error) {
+        console.error('Unable to load the saved penalty box state.', error);
+        return null;
+    }
+}
+
+function writeGameState(state) {
+    try {
+        localStorage.setItem(gameStateStorageKey, JSON.stringify(state));
+    } catch (error) {
+        console.error('Unable to save the penalty box state.', error);
+    }
+}
 
 // Fills the report table from the penalty log; blank cells are times that never happened
 function renderReport(log) {
@@ -289,7 +320,7 @@ function openKeypad(entry) {
     document.getElementById('keypad').showModal();
 }
 
-function setupKeypad(refreshSeats) {
+function setupKeypad(refreshSeats, saveGame) {
     const keypad = document.getElementById('keypad');
 
     keypad.querySelectorAll('[data-digit]').forEach((btn) => {
@@ -335,20 +366,82 @@ function setupKeypad(refreshSeats) {
             record.team = seat.teamOverride ?? seat.set;
         }
         refreshSeats();
+        saveGame();
         keypad.close();
     });
 }
 
 function initTimers() {
+    const savedState = loadGameState();
+    if (Array.isArray(savedState?.config?.teamColours)) {
+        savedState.config.teamColours.slice(0, 2).forEach((hex, index) => {
+            if (teamColours.some((colour) => colour.hex === hex)) {
+                selectedTeamColours[index] = hex;
+            }
+        });
+    }
+    if (Array.isArray(savedState?.penaltyLog)) {
+        penaltyLog.push(...savedState.penaltyLog
+            .filter((record) => record && typeof record === 'object' && [1, 2].includes(record.team))
+            .map((record) => ({
+                ...record,
+                jamStarts: Array.isArray(record.jamStarts) ? record.jamStarts : [],
+            })));
+    }
+
     const sets = Array.from(document.querySelectorAll('.timer-set'));
     const timers = [];
     const refreshSeats = () => timers.forEach(({ block, seat }) => renderSeat(block, seat));
 
     // Counts up from the first seat start, and resets once no occupied seat has time left
-    let globalSeconds = 0;
-    let globalRunning = false;
+    let globalSeconds = Number.isFinite(savedState?.game?.globalSeconds)
+        ? Math.max(0, savedState.game.globalSeconds)
+        : 0;
+    let globalRunning = Boolean(savedState?.game?.globalRunning);
     let globalLastTick = Date.now();
+    let globalPaused = Boolean(savedState?.game?.globalPaused);
+    let jamActive = savedState?.game?.jamActive !== false;
+    let jamNumber = Number.isInteger(savedState?.game?.jamNumber) && savedState.game.jamNumber > 0
+        ? savedState.game.jamNumber
+        : 1;
     let activeEntry = null;
+    allPaused = !jamActive || globalPaused;
+    if (globalRunning && !allPaused) {
+        const elapsed = Math.max(0, Date.now() - (Number(savedState?.savedAt) || Date.now())) / 1000;
+        globalSeconds += elapsed;
+    }
+
+    const saveGame = () => {
+        writeGameState({
+            version: gameStateVersion,
+            savedAt: Date.now(),
+            game: {
+                globalSeconds,
+                globalRunning,
+                globalPaused,
+                jamActive,
+                jamNumber,
+            },
+            config: {
+                teamColours: [...selectedTeamColours],
+                setVisibility: sets.map((set) => !set.hidden),
+            },
+            seats: timers.map(({ seat, record }) => ({
+                seatNumber: seat.seatNumber,
+                occupied: seat.occupied,
+                personNumber: seat.personNumber,
+                timerSeconds: seat.timerSeconds,
+                paused: seat.paused,
+                teamOverride: seat.teamOverride,
+                recordIndex: record ? penaltyLog.indexOf(record) : null,
+            })),
+            penaltyLog: penaltyLog.map((record) => ({
+                ...record,
+                jamStarts: [...record.jamStarts],
+            })),
+        });
+    };
+
     const seatActionMenu = document.createElement('div');
     seatActionMenu.className = 'seat-action-menu';
     seatActionMenu.setAttribute('role', 'group');
@@ -397,6 +490,7 @@ function initTimers() {
             entry.record[button.dataset.outcome] = true;
             releaseSeat(entry);
             refreshSeats();
+            saveGame();
             hideSeatActionMenu();
         });
     });
@@ -435,6 +529,7 @@ function initTimers() {
             entry.record = null;
         }
         entry.seat.release();
+        entry.block.style.removeProperty('--team-color');
     };
 
     document.querySelectorAll('.timer-block').forEach((block) => {
@@ -483,18 +578,21 @@ function initTimers() {
                 }
             }
             renderSeat(block, seat);
+            saveGame();
         });
 
         block.querySelector('.btn-add30').addEventListener('click', () => {
             if (seat.occupied) {
                 seat.addTime(30);
                 renderSeat(block, seat);
+                saveGame();
             }
         });
 
         block.querySelector('.btn-release').addEventListener('click', () => {
             releaseSeat(entry);
             renderSeat(block, seat);
+            saveGame();
         });
 
         // The occupant label opens the keypad for a running seat
@@ -504,16 +602,43 @@ function initTimers() {
             }
         });
 
+        const savedSeat = savedState?.seats?.find((candidate) =>
+            candidate?.seatNumber === seat.seatNumber,
+        );
+        if (savedSeat?.occupied) {
+            let timerSeconds = Number.isFinite(savedSeat.timerSeconds)
+                ? Math.max(0, savedSeat.timerSeconds)
+                : 0;
+            const elapsed = Math.max(0, Date.now() - (Number(savedState?.savedAt) || Date.now())) / 1000;
+            if (!savedSeat.paused && !allPaused) {
+                timerSeconds = Math.max(0, timerSeconds - elapsed);
+            }
+            seat.occupied = true;
+            seat.timerSeconds = timerSeconds;
+            seat.paused = Boolean(savedSeat.paused);
+            seat.personNumber = typeof savedSeat.personNumber === 'string'
+                && /^\d{1,4}$/.test(savedSeat.personNumber)
+                ? savedSeat.personNumber
+                : null;
+            seat.teamOverride = [1, 2].includes(savedSeat.teamOverride) && savedSeat.teamOverride !== seat.set
+                ? savedSeat.teamOverride
+                : null;
+            seat.lastTick = Date.now();
+            if (seat.teamOverride) {
+                block.style.setProperty('--team-color', selectedTeamColours[seat.teamOverride - 1]);
+            }
+            if (Number.isInteger(savedSeat.recordIndex) && penaltyLog[savedSeat.recordIndex]) {
+                entry.record = penaltyLog[savedSeat.recordIndex];
+            }
+        }
+
         renderSeat(block, seat);
     });
 
-    setupKeypad(refreshSeats);
+    setupKeypad(refreshSeats, saveGame);
 
     const pauseAll = document.getElementById('pause-all');
     const jamToggle = document.getElementById('jam-toggle');
-    let globalPaused = false;
-    let jamActive = true;
-    let jamNumber = 1;
 
     // Timers run only when the jam is active and the global play is on
     const updateRunState = () => {
@@ -530,6 +655,7 @@ function initTimers() {
     pauseAll.addEventListener('click', () => {
         globalPaused = !globalPaused;
         updateRunState();
+        saveGame();
     });
 
     // Inactive: start the next jam and activate it. Active: deactivate it.
@@ -544,6 +670,7 @@ function initTimers() {
         }
         jamActive = !jamActive;
         updateRunState();
+        saveGame();
     });
 
     updateRunState();
@@ -553,9 +680,12 @@ function initTimers() {
 
     sets.forEach((set, index) => {
         const visibilityButton = document.getElementById(`toggle-set${index + 1}`);
+        set.hidden = savedState?.config?.setVisibility?.[index] === false;
+        visibilityButton.setAttribute('aria-pressed', String(!set.hidden));
         visibilityButton.addEventListener('click', () => {
             set.hidden = !set.hidden;
             visibilityButton.setAttribute('aria-pressed', String(!set.hidden));
+            saveGame();
         });
 
         const colourButton = document.querySelector(`.team-colour-button[data-team="${index + 1}"]`);
@@ -630,6 +760,7 @@ function initTimers() {
             });
             palette.hidden = true;
             colourButton.setAttribute('aria-pressed', 'true');
+            saveGame();
         });
 
         palette.append(option);
@@ -638,6 +769,27 @@ function initTimers() {
     const fullscreenButton = document.getElementById('fullscreen');
     const configDialog = document.getElementById('config');
     document.getElementById('config-button').addEventListener('click', () => configDialog.showModal());
+    document.getElementById('new-game').addEventListener('click', () => {
+        if (!window.confirm('Start a new game? This will clear all penalty timers and reports.')) {
+            return;
+        }
+        hideSeatActionMenu();
+        timers.forEach((entry) => {
+            entry.record = null;
+            entry.seat.release();
+            entry.block.style.removeProperty('--team-color');
+        });
+        penaltyLog.length = 0;
+        globalSeconds = 0;
+        globalRunning = false;
+        globalPaused = false;
+        jamActive = true;
+        jamNumber = 1;
+        updateRunState();
+        refreshSeats();
+        saveGame();
+        configDialog.close();
+    });
     const reportDialog = document.getElementById('report');
     document.getElementById('totals-report-button').addEventListener('click', () => {
         renderTotalsReport(penaltyLog);
@@ -661,6 +813,7 @@ function initTimers() {
         fullscreenButton.querySelector('.icon-compress').toggleAttribute('hidden', !isFullscreen);
     });
 
+    let lastSaveAt = Date.now();
     setInterval(() => {
         const now = Date.now();
         if (globalRunning && !allPaused) {
@@ -690,7 +843,21 @@ function initTimers() {
             globalRunning = false;
             globalSeconds = 0;
         }
+
+        if (now - lastSaveAt >= 1000) {
+            saveGame();
+            lastSaveAt = now;
+        }
     }, 50);
+
+    window.addEventListener('pagehide', saveGame);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            saveGame();
+        }
+    });
+
+    saveGame();
 }
 
 document.addEventListener('DOMContentLoaded', initTimers);

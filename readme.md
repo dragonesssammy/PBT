@@ -49,15 +49,14 @@ The "+30" button below a seat adds 30 seconds to a penalty. This can be used if 
 
 The two remaining buttons on the right of the sidebar bring up reports. One shows the number of penalties per skater. The other gives a standard penalty box report.
 
-# Important note
+# Saving and starting a new game
 
-Everything is fleeting. Currently no data is saved anywhere, so reloading the page will clear all you have enterred. 
+The current timers, jam, pause state, team configuration, and penalty reports are saved automatically in your browser. Reloading the page restores them. To clear the current game while keeping the team configuration, open Configuration and select **New game**.
 
 # Future Plans
 
 Things I might add in the future, depending on interest:
 
-- Persisting data so it isn't lost on reload
 - Periods
 - A way to handle returning skaters who left early
 

@@ -383,11 +383,17 @@ main {
 
 .config-actions {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
 }
 
 .config-actions button {
     padding: 0.5rem 1rem;
+}
+
+.new-game-button {
+    color: #b91c1c;
+    border-color: #b91c1c;
 }
 
 .keypad-form {
