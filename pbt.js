@@ -176,19 +176,32 @@ function writeGameState(state) {
 // Fills the report table from the penalty log; blank cells are times that never happened
 function renderReport(log) {
     const clockOrBlank = (wholeSeconds) => (wholeSeconds === null || wholeSeconds === undefined ? '' : formatClock(wholeSeconds));
-    const rows = log.map((record) => ({
-        overruled: record.overruled,
-        cells: [
-            record.jamAtSitDown,
-            record.betweenJams ? 'Yes' : '',
-            getTeamName(record.team),
-            record.personNumber ?? '',
-            clockOrBlank(record.globalAtSitDown),
-            clockOrBlank(record.globalAtStand),
-            clockOrBlank(record.globalAtZero),
-            ...[0, 1, 2].map((index) => clockOrBlank(record.jamStarts[index])),
-        ],
-    }));
+    const rows = log.map((record) => {
+        const notes = [];
+        if (record.leftEarly) {
+            notes.push('Left early');
+        }
+        if (record.overruled) {
+            notes.push('Overruled');
+        }
+        if (record.continuedFromPenaltyId) {
+            notes.push('Finishing earlier penalty');
+        }
+        return {
+            overruled: record.overruled,
+            cells: [
+                record.jamAtSitDown,
+                record.betweenJams ? 'Yes' : '',
+                getTeamName(record.team),
+                record.personNumber ?? '',
+                clockOrBlank(record.globalAtSitDown),
+                clockOrBlank(record.globalAtStand),
+                clockOrBlank(record.globalAtZero),
+                ...[0, 1, 2].map((index) => clockOrBlank(record.jamStarts[index])),
+                notes.join(', '),
+            ],
+        };
+    });
 
     const body = document.querySelector('#report-table tbody');
     body.replaceChildren(...rows.map(({ cells, overruled }) => {
@@ -203,22 +216,76 @@ function renderReport(log) {
     }));
 }
 
-function renderTotalsReport(log) {
-    const totals = new Map();
+function exportReportCsv(table, filename) {
+    const rows = Array.from(table.querySelectorAll('tr'));
+    const escapeCsvCell = (value) => `"${String(value).replaceAll('"', '""')}"`;
+    const csv = rows.map((row) =>
+        Array.from(row.querySelectorAll('th, td'))
+            .map((cell) => escapeCsvCell(cell.textContent.trim()))
+            .join(','),
+    ).join('\r\n');
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const timestamp = new Date().toISOString()
+        .slice(0, 19)
+        .replace('T', '_')
+        .replaceAll(':', '-');
+    link.href = url;
+    link.download = `${filename}-${timestamp}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function ensurePenaltyId(record) {
+    if (typeof record.penaltyId !== 'string' || record.penaltyId.length === 0) {
+        record.penaltyId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+    return record.penaltyId;
+}
+
+function countedPenaltyGroups(log) {
+    const recordsById = new Map(log.map((record) => [ensurePenaltyId(record), record]));
+    const groups = new Map();
+
     log.forEach((record) => {
-        if (record.personNumber === null || record.personNumber === undefined) {
-            return;
+        let root = record;
+        const visited = new Set();
+        while (root.continuedFromPenaltyId
+            && recordsById.has(root.continuedFromPenaltyId)
+            && !visited.has(root.penaltyId)) {
+            visited.add(root.penaltyId);
+            root = recordsById.get(root.continuedFromPenaltyId);
         }
 
+        let group = groups.get(root.penaltyId);
+        if (!group) {
+            group = { record: root, records: [] };
+            groups.set(root.penaltyId, group);
+        }
+        if (record.personNumber !== null && record.personNumber !== undefined) {
+            group.record = record;
+        }
+        group.records.push(record);
+    });
+
+    return [...groups.values()].filter((group) =>
+        group.record.personNumber !== null
+        && group.record.personNumber !== undefined
+        && !group.records.some((record) => record.overruled)
+    );
+}
+
+function renderTotalsReport(log) {
+    const totals = new Map();
+    countedPenaltyGroups(log).forEach(({ record }) => {
         const key = `${record.team}:${record.personNumber}`;
         let total = totals.get(key);
         if (!total) {
             total = { team: record.team, personNumber: record.personNumber, count: 0 };
             totals.set(key, total);
         }
-        if (!record.overruled) {
-            total.count += 1;
-        }
+        total.count += 1;
     });
 
     const rows = Array.from(totals.values()).sort((a, b) =>
@@ -294,9 +361,9 @@ function renderSeat(block, seat) {
 
     skaterLabel.textContent = seat.personNumber ?? 'Unknown';
     if (seat.personNumber !== null) {
-        const recordCount = penaltyLog.filter((record) =>
-            !record.overruled && record.personNumber === seat.personNumber && record.team === team,
-        ).length;
+        const recordCount = countedPenaltyGroups(penaltyLog)
+            .filter(({ record }) => record.personNumber === seat.personNumber && record.team === team)
+            .length;
         skaterLabel.textContent += ` (${recordCount})`;
     }
     label.dataset.occupied = 'true';
@@ -306,11 +373,66 @@ function renderSeat(block, seat) {
 let keypadTarget = null;
 let keypadDigits = '';
 let keypadTeamIndex = null;
+let keypadMode = 'seat';
+let keypadConfirm = null;
+let keypadRefreshSeats = null;
+let keypadSaveGame = null;
+let keypadJamNumber = null;
+
+function renderKeypadSuggestions() {
+    const suggestions = document.getElementById('keypad-suggestions');
+    const matchesRecord = (record) => record.team === keypadTeamIndex
+        && typeof record.personNumber === 'string'
+        && /^\d{1,4}$/.test(record.personNumber)
+        && record.personNumber.startsWith(keypadDigits);
+    const returningBySkater = new Map();
+    penaltyLog.filter((record) =>
+        matchesRecord(record)
+        && record.leftEarly
+        && !record.leftEarlyResolved
+        && Number.isFinite(record.leftEarlyRemainingSeconds)
+        && record.jamAtSitDown >= keypadJamNumber - 1
+        && record.jamAtSitDown <= keypadJamNumber
+    ).forEach((record) => {
+        returningBySkater.set(record.personNumber, record);
+    });
+    const returningRecords = [...returningBySkater.values()];
+    const returningNumbers = new Set(returningRecords.map((record) => record.personNumber));
+    const skaterNumbers = [...new Set(penaltyLog
+        .filter((record) => matchesRecord(record) && !returningNumbers.has(record.personNumber))
+        .map((record) => record.personNumber))]
+        .sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+    const suggestionItems = [
+        ...returningRecords.map((record) => ({
+            personNumber: record.personNumber,
+            record,
+            remainingSeconds: record.leftEarlyRemainingSeconds,
+        })),
+        ...skaterNumbers.map((personNumber) => ({ personNumber })),
+    ];
+
+    suggestions.replaceChildren(...suggestionItems.map(({ personNumber, record, remainingSeconds }) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'keypad-suggestion';
+        button.classList.toggle('keypad-suggestion-returning', record !== undefined);
+        button.textContent = record
+            ? `${personNumber} (${formatTime(remainingSeconds)}s)`
+            : personNumber;
+        button.addEventListener('click', () => {
+            commitKeypadSkater(personNumber, record);
+        });
+        return button;
+    }));
+    suggestions.hidden = keypadMode !== 'seat' || suggestionItems.length === 0;
+}
 
 function updateKeypad() {
     const keypad = document.getElementById('keypad');
     keypad.querySelector('#keypad-display').textContent = keypadDigits.padEnd(4, '_');
-    keypad.querySelector('#keypad-ok').disabled = keypadDigits.length < 1;
+    keypad.querySelector('#keypad-ok').disabled = keypadDigits.length < 1
+        || (keypadMode === 'jam' && Number(keypadDigits) < 1);
+    renderKeypadSuggestions();
 }
 
 function updateKeypadTeams() {
@@ -322,17 +444,63 @@ function updateKeypadTeams() {
     });
 }
 
-function openKeypad(entry) {
+function openKeypad(entry, jamNumber) {
+    keypadMode = 'seat';
     keypadTarget = entry;
+    keypadConfirm = null;
+    keypadJamNumber = jamNumber;
     keypadDigits = '';
     keypadTeamIndex = entry.seat.teamOverride ?? entry.seat.set;
-    updateKeypad();
+    document.querySelector('.keypad-team-select').hidden = false;
     updateKeypadTeams();
+    updateKeypad();
     document.getElementById('keypad').showModal();
+}
+
+function openJamKeypad(currentJamNumber, onConfirm) {
+    keypadMode = 'jam';
+    keypadTarget = null;
+    keypadConfirm = onConfirm;
+    keypadDigits = String(currentJamNumber);
+    document.querySelector('.keypad-team-select').hidden = true;
+    updateKeypad();
+    document.getElementById('keypad').showModal();
+}
+
+function commitKeypadSkater(personNumber, returningRecord = null) {
+    const entry = keypadTarget;
+    const { block, seat } = entry;
+    seat.setPersonNumber(personNumber);
+    seat.teamOverride = keypadTeamIndex === seat.set ? null : keypadTeamIndex;
+    if (seat.teamOverride) {
+        block.style.setProperty('--team-color', selectedTeamColours[seat.teamOverride - 1]);
+    } else {
+        block.style.removeProperty('--team-color');
+    }
+    if (returningRecord) {
+        if (entry.record) {
+            const returningPenaltyId = ensurePenaltyId(returningRecord);
+            ensurePenaltyId(entry.record);
+            entry.record.continuedFromPenaltyId = returningPenaltyId;
+            entry.record.personNumber = seat.personNumber;
+            entry.record.team = seat.teamOverride ?? seat.set;
+        }
+        returningRecord.leftEarlyResolved = true;
+        seat.timerSeconds = returningRecord.leftEarlyRemainingSeconds;
+        seat.lastTick = Date.now();
+    } else if (entry.record) {
+        entry.record.personNumber = seat.personNumber;
+        entry.record.team = seat.teamOverride ?? seat.set;
+    }
+    keypadRefreshSeats();
+    keypadSaveGame();
+    document.getElementById('keypad').close();
 }
 
 function setupKeypad(refreshSeats, saveGame) {
     const keypad = document.getElementById('keypad');
+    keypadRefreshSeats = refreshSeats;
+    keypadSaveGame = saveGame;
 
     keypad.querySelectorAll('[data-digit]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -347,6 +515,7 @@ function setupKeypad(refreshSeats, saveGame) {
         button.addEventListener('click', () => {
             keypadTeamIndex = index + 1;
             updateKeypadTeams();
+            updateKeypad();
         });
     });
     updateKeypadTeams();
@@ -364,25 +533,54 @@ function setupKeypad(refreshSeats, saveGame) {
     keypad.querySelector('#keypad-cancel').addEventListener('click', () => keypad.close());
 
     keypad.querySelector('#keypad-ok').addEventListener('click', () => {
-        const { block, seat, record } = keypadTarget;
-        seat.setPersonNumber(keypadDigits);
-        seat.teamOverride = keypadTeamIndex === seat.set ? null : keypadTeamIndex;
-        if (seat.teamOverride) {
-            block.style.setProperty('--team-color', selectedTeamColours[seat.teamOverride - 1]);
-        } else {
-            block.style.removeProperty('--team-color');
+        if (keypadMode === 'jam') {
+            keypadConfirm?.(Number(keypadDigits));
+            keypad.close();
+            return;
         }
-        if (record) {
-            record.personNumber = seat.personNumber;
-            record.team = seat.teamOverride ?? seat.set;
-        }
-        refreshSeats();
-        saveGame();
-        keypad.close();
+
+        commitKeypadSkater(keypadDigits);
     });
 }
 
+let screenWakeLock = null;
+let screenWakeLockRequest = null;
+
+async function requestScreenWakeLock() {
+    if (!('wakeLock' in navigator)) {
+        console.warn('Screen wake lock is not supported by this browser.');
+        return;
+    }
+    if (document.hidden || screenWakeLock || screenWakeLockRequest) {
+        return;
+    }
+
+    screenWakeLockRequest = navigator.wakeLock.request('screen')
+        .then(async (wakeLock) => {
+            if (document.hidden) {
+                await wakeLock.release();
+                return;
+            }
+
+            screenWakeLock = wakeLock;
+            wakeLock.addEventListener('release', () => {
+                if (screenWakeLock === wakeLock) {
+                    screenWakeLock = null;
+                }
+            });
+        })
+        .catch((error) => {
+            console.warn('Unable to keep the screen awake.', error);
+        })
+        .finally(() => {
+            screenWakeLockRequest = null;
+        });
+
+    await screenWakeLockRequest;
+}
+
 function initTimers() {
+    requestScreenWakeLock();
     const savedState = loadGameState();
     if (Array.isArray(savedState?.config?.teamColours)) {
         savedState.config.teamColours.slice(0, 2).forEach((hex, index) => {
@@ -498,7 +696,12 @@ function initTimers() {
                 return;
             }
             const entry = activeEntry;
-            entry.record[button.dataset.outcome] = true;
+            const outcome = button.dataset.outcome;
+            entry.record[outcome] = true;
+            if (outcome === 'leftEarly') {
+                entry.record.leftEarlyRemainingSeconds = entry.seat.timerSeconds;
+                entry.record.leftEarlyResolved = false;
+            }
             releaseSeat(entry);
             refreshSeats();
             saveGame();
@@ -516,6 +719,7 @@ function initTimers() {
 
     // Global time and jam are whole seconds, as recorded in the penalty log
     const openRecord = (entry) => ({
+        penaltyId: ensurePenaltyId({}),
         seatNumber: entry.seat.seatNumber,
         team: entry.seat.teamOverride ?? entry.seat.set,
         jamAtSitDown: jamNumber,
@@ -526,6 +730,8 @@ function initTimers() {
         jamStarts: [],
         personNumber: entry.seat.personNumber,
         leftEarly: false,
+        leftEarlyRemainingSeconds: null,
+        leftEarlyResolved: false,
         overruled: false,
     });
 
@@ -609,7 +815,7 @@ function initTimers() {
         // The occupant label opens the keypad for a running seat
         block.querySelector('.timer-display').addEventListener('click', () => {
             if (seat.occupied) {
-                openKeypad(entry);
+                openKeypad(entry, jamNumber);
             }
         });
 
@@ -825,6 +1031,14 @@ function initTimers() {
         hideMainMenu();
         configDialog.showModal();
     });
+    document.getElementById('set-jam-number').addEventListener('click', () => {
+        hideMainMenu();
+        openJamKeypad(jamNumber, (newJamNumber) => {
+            jamNumber = newJamNumber;
+            updateRunState();
+            saveGame();
+        });
+    });
     document.getElementById('new-game').addEventListener('click', () => {
         hideMainMenu();
         if (!window.confirm('Start a new game? This will clear all penalty timers and reports.')) {
@@ -856,6 +1070,12 @@ function initTimers() {
         hideMainMenu();
         renderReport(penaltyLog);
         reportDialog.showModal();
+    });
+    document.getElementById('export-report').addEventListener('click', () => {
+        exportReportCsv(document.getElementById('report-table'), 'pb-report');
+    });
+    document.getElementById('export-totals-report').addEventListener('click', () => {
+        exportReportCsv(document.getElementById('totals-report-table'), 'penalty-counts');
     });
     fullscreenButton.addEventListener('click', () => {
         if (document.fullscreenElement) {
@@ -912,6 +1132,8 @@ function initTimers() {
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
             saveGame();
+        } else {
+            requestScreenWakeLock();
         }
     });
 

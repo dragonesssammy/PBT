@@ -181,6 +181,7 @@
     </aside>
     <div id="main-menu" class="main-menu" role="menu" aria-label="Game menu" hidden>
       <button type="button" id="new-game" role="menuitem">New Game</button>
+      <button type="button" id="set-jam-number" role="menuitem">Set Jam number</button>
       <button type="button" id="report-button" role="menuitem">PB Report</button>
       <button type="button" id="totals-report-button" role="menuitem">Penalty counts</button>
       <button type="button" id="config-button" role="menuitem">Config</button>
@@ -200,6 +201,7 @@
           <span class="keypad-team-option-name">Red</span>
         </button>
       </div>
+      <div id="keypad-suggestions" class="keypad-suggestions" aria-label="Previous skaters" hidden></div>
       <div class="keypad-grid">
         <button type="button" data-digit="1">1</button>
         <button type="button" data-digit="2">2</button>
@@ -266,12 +268,14 @@
               <th>Next jam</th>
               <th>Next jam</th>
               <th>Next jam</th>
+              <th>Notes</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
       </div>
       <div class="report-actions">
+        <button type="button" id="export-report">Export CSV</button>
         <button value="close">Close</button>
       </div>
     </form>
@@ -292,6 +296,7 @@
         </table>
       </div>
       <div class="report-actions">
+        <button type="button" id="export-totals-report">Export CSV</button>
         <button value="close">Close</button>
       </div>
     </form>

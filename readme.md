@@ -33,6 +33,12 @@ Tap the word "Unknown" underneath the seat. A screen will pop up where you can e
 
 If the timer has ran out (and the seat is coloured red), you can tap the seat itself to release the skater. You can release the skater at any other time by tapping the "Release" button underneath the seat. If you are releasing a skater because their penalty was overruled, tap the seat itself and pick "Overruled" from the menu that appears.
 
+## Returning after leaving early
+
+If a skater leaves before their penalty is complete, tap the running timer and select **Left early**. This empties the seat and remembers how many seconds remained.
+
+When the skater returns during the same or the next jam, start an empty timer and open the skater-number keypad. Select the skater's yellow entry at the top of the suggestions. It shows the remaining time, for example `042 (12.3s)`. The timer will resume from that time, and the original departure and return are counted as one penalty. The PB report marks the two entries as **Left early** and **Finishing earlier penalty**.
+
 ## Jams and timeouts
 
 In the top-right is the current Jam number. If this button is blue, the Jam is currently active. You can tap it to end the Jam. Doing so will pause all current timers. Tapping the Jam number again will increase the number and activate it, resuming all timers.
@@ -47,7 +53,7 @@ The "+30" button below a seat adds 30 seconds to a penalty. This can be used if 
 
 ## Reports
 
-The menu provides **PB Report** for the standard penalty box report and **Penalty counts** for the number of penalties per skater.
+The menu provides **PB Report** for the standard penalty box report and **Penalty counts** for the number of penalties per skater. Both reports can be downloaded as CSV files from their dialogs.
 
 # Saving and starting a new game
 
@@ -58,7 +64,6 @@ The current timers, jam, pause state, team configuration, and penalty reports ar
 Things I might add in the future, depending on interest:
 
 - Periods
-- A way to handle returning skaters who left early
 
 # Disclaimer
 
